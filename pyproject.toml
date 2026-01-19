@@ -13,3 +13,8 @@ dependencies = [
     "langchain-huggingface>=1.2.0",
     "faiss-cpu>=1.13.2",
 ]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.14.13",
+]

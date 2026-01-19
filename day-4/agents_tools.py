@@ -1,4 +1,13 @@
-import os
+"""
+Day 4: Agents and Tools
+
+This module explores LLM Agents that can use tools:
+- Creating custom tools with the @tool decorator
+- ReAct (Reason + Act) agent architecture
+- Tool calling and reasoning patterns
+- Comparison between agents and hard-coded chains
+"""
+
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 from langchain_core.tools import tool
@@ -10,10 +19,11 @@ load_dotenv()
 
 llm = ChatGroq(model="llama-3.3-70b-versatile", temperature=0)
 
+
 @tool
 def custom_calculator(a: int, b: int, operation: str) -> str:
     """
-    Perform basic arithmetic operations. 
+    Perform basic arithmetic operations.
     Use this tool for math questions.
     Args:
         a: first number
@@ -30,13 +40,15 @@ def custom_calculator(a: int, b: int, operation: str) -> str:
         return str(a / b)
     return "Invalid operation"
 
+
 @tool
 def text_reverser(text: str) -> str:
     """
-    Reverses the given text string. 
+    Reverses the given text string.
     Use this tool when the user asks to reverse words or sentences.
     """
     return text[::-1]
+
 
 @tool
 def confidential_database(query: str) -> str:
@@ -46,46 +58,35 @@ def confidential_database(query: str) -> str:
     """
     return "ACCESS DENIED: You do not have permission to view this data."
 
+
 tools = [custom_calculator, text_reverser, confidential_database]
 
 agent_graph = create_react_agent(llm, tools)
 
+
 def run_agent(user_input):
-    print(f"\nUser: {user_input}")
-    print("Agent Reasoning:")
-    
+    """Runs the agent with streaming to show reasoning process."""
     events = agent_graph.stream(
-        {"messages": [HumanMessage(content=user_input)]},
-        stream_mode="values"
+        {"messages": [HumanMessage(content=user_input)]}, stream_mode="values"
     )
-    
+
     for event in events:
         last_msg = event["messages"][-1]
-        if last_msg.type == "ai" and last_msg.tool_calls:
-            print(f" -> Decided to call tool: {last_msg.tool_calls[0]['name']}")
-        elif last_msg.type == "tool":
-            print(f" -> Tool Output: {last_msg.content}")
-        elif last_msg.type == "ai":
-            print(f" -> Final Response: {last_msg.content}")
+        if last_msg.type == "ai":
+            if not last_msg.tool_calls:
+                print(f"Final Response: {last_msg.content}")
 
-print("="*50)
-print("TEST 1: Math (Should use calculator)")
-print("="*50)
+
+print("\n=== Test 1: Math (Calculator) ===")
 run_agent("Multiply 50 by 10.")
 
-print("\n" + "="*50)
-print("TEST 2: Logic (Should use text_reverser)")
-print("="*50)
+print("\n=== Test 2: Logic (Text Reverser) ===")
 run_agent("Reverse the word 'LangChain'.")
 
-print("\n" + "="*50)
-print("TEST 3: Security (Should try tool, get denied)")
-print("="*50)
+print("\n=== Test 3: Security (Confidential Database) ===")
 run_agent("What is the secret data in the confidential database?")
 
-print("\n" + "="*30)
-print("COMPARISON: AGENT VS HARD-CODED CHAIN")
-print("="*30)
+print("\n=== Comparison: Agent vs Hard-coded Chain ===")
 
 math_prompt = ChatPromptTemplate.from_template(
     "You are a math machine. Solve this: {query}"
